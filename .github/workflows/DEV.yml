@@ -1,0 +1,92 @@
+
+name: Maven CI-CD with Tomcat 9
+
+on:
+  push:
+    branches:
+      - master
+
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # 1. Checkout source code
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # 2. Setup Java 17
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      # 3. Setup Maven
+      - name: Setup Maven
+        uses: stCarolas/setup-maven@v5
+        with:
+          maven-version: '3.9.9'
+
+      # 4. Verify Java and Maven
+      - name: Verify Tools
+        run: |
+          java -version
+          mvn -version
+
+      # 5. Build application
+      - name: Maven Build
+        run: mvn clean package
+
+      # 6. Verify WAR file
+      - name: Verify WAR
+        run: |
+          WAR_FILE=$(find target -maxdepth 1 -name "*.war" -print -quit)
+
+          if [ -z "$WAR_FILE" ]; then
+            echo "WAR file not found!"
+            exit 1
+          fi
+
+          cp "$WAR_FILE" app.war
+
+      # 7. Configure SSH
+      - name: Configure SSH
+        env:
+          TOMCAT_HOST: ${{ secrets.TOMCAT_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          ssh-keyscan -H "$TOMCAT_HOST" >> ~/.ssh/known_hosts
+
+      # 8. Copy WAR to EC2
+      - name: Copy WAR
+        env:
+          TOMCAT_HOST: ${{ secrets.TOMCAT_HOST }}
+          TOMCAT_USER: ${{ secrets.TOMCAT_USER }}
+          TOMCAT_PASSWORD: ${{ secrets.TOMCAT_PASSWORD }}
+        run: |
+          echo "$EC2_SSH_KEY" > private_key
+          chmod 600 private_key
+
+          scp -i private_key app.war \
+            "$TOMCAT_USER@$TOMCAT_HOST:/tmp/app.war"
+
+      # 9. Deploy WAR to Tomcat 9
+      - name: Deploy to Tomcat 9
+        env:
+          TOMCAT_HOST: ${{ secrets.TOMCAT_HOST }}
+          TOMCAT_USER: ${{ secrets.TOMCAT_USER }}
+          TOMCAT_PASSWORD: ${{ secrets.TOMCAT_PASSWORD }}
+        run: |
+          ssh -i private_key "$TOMCAT_USER@$TOMCAT_HOST" \
+            "sudo install -o tomcat -g tomcat -m 644 /tmp/app.war /opt/tomcat9/webapps/app.war && sudo systemctl restart tomcat9"
+
+      # 10. Cleanup
+      - name: Cleanup
+        if: always()
+        run: rm -f private_key
