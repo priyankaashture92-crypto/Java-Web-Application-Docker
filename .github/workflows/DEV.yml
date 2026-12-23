@@ -36,8 +36,8 @@ jobs:
       # 5. Deploy WAR to Tomcat 9
       - name: Deploy to Tomcat 9
         env:
-          TOMCAT_URL: ${{ secrets.TOMCAT_HOST }}
-          TOMCAT_USERNAME: ${{ secrets.TOMCAT_USER }}
+          TOMCAT_HOST: ${{ secrets.TOMCAT_HOST }}
+          TOMCAT_USER: ${{ secrets.TOMCAT_USER }}
           TOMCAT_PASSWORD: ${{ secrets.TOMCAT_PASSWORD }}
 
         run: |
@@ -48,7 +48,7 @@ jobs:
             exit 1
           fi
 
-          if [ -z "$TOMCAT_URL" ] || [ -z "$TOMCAT_USERNAME" ] || [ -z "$TOMCAT_PASSWORD" ]; then
+          if [ -z "$TOMCAT_HOST" ] || [ -z "$TOMCAT_USER" ] || [ -z "$TOMCAT_PASSWORD" ]; then
             echo "Tomcat secrets are missing!"
             exit 1
           fi
@@ -57,7 +57,7 @@ jobs:
           echo "Starting WAR deployment..."
 
           curl --fail --show-error \
-            --user "$TOMCAT_USERNAME:$TOMCAT_PASSWORD" \
+            --user "$TOMCAT_USER:$TOMCAT_PASSWORD" \
             --upload-file "$WAR_FILE" \
             "$TOMCAT_URL/manager/text/deploy?path=/app&update=true"
 
