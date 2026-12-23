@@ -35,7 +35,7 @@ jobs:
 
     needs: build
 
-    environment: dev
+    environment: PRE-PROD
 
     steps:
       - name: Download WAR
