@@ -4,7 +4,7 @@ name: Maven CI-CD with Tomcat 9
 on:
   push:
     branches:
-      - master
+      - DEV
   workflow_dispatch:
 
 jobs:
