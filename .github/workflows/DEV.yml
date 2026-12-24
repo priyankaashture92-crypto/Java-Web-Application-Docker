@@ -1,11 +1,35 @@
 
+
 name: Maven CI-CD with Tomcat 9
 
 on:
   push:
     branches:
-      - master
+      - DEV
+      - TEST
+      - PRE-PROD
+      - PROD
+
   workflow_dispatch:
+
+jobs:
+  build:
+    name: Maven Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build with Maven
+        run: mvn clean package
+
 
 jobs:
   build-and-deploy:
