@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - DEV
+      - TEST
+      - PRE-PROD
+      - PROD
 
 jobs:
 
