@@ -1,15 +1,18 @@
+
 name: CI/CD Pipeline with Tomcat
 
 on:
   push:
     branches:
+      - DEV
+      - TEST
       - PRE-PROD
+      - PROD
 
 jobs:
 
   build:
     runs-on: ubuntu-latest
-    environment: PRE-PROD
 
     steps:
       - name: Checkout Code
@@ -35,7 +38,7 @@ jobs:
 
     needs: build
 
-    environment: PRE-PROD
+    environment: ${{ github.ref_name }}
 
     steps:
       - name: Download WAR
